@@ -1,5 +1,10 @@
 # aux4/curl 1.3.2
 
+## Security
+
+- Rebuild releases with the pinned Go 1.26.11 toolchain so shipped binaries
+  include the current Go standard-library security fixes.
+
 ## Added
 
 - **`--brokerToken` for broker login.** `curl oauth login --broker <url>` now
