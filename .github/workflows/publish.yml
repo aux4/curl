@@ -49,7 +49,7 @@ jobs:
 
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.23'
+          go-version: '1.26.11'
 
       - uses: aux4/action@v1
         with:
@@ -64,7 +64,7 @@ jobs:
 
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.23'
+          go-version: '1.26.11'
 
       # macos-latest ships Python 3.14, whose http.server leaves the test mock
       # servers' sockets unreachable; pin 3.12 (matches the Linux runner).
@@ -87,7 +87,7 @@ jobs:
 
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.23'
+          go-version: '1.26.11'
 
       - name: Mint hub publish token
         id: mint
