@@ -1,7 +1,7 @@
 {
   "scope": "aux4",
   "name": "curl",
-  "version": "1.3.5",
+  "version": "1.4.2",
   "description": "HTTP client with OAuth2 PKCE, file upload/download, and NDJSON streaming support",
   "license": "Apache-2.0",
   "tags": [
@@ -33,7 +33,7 @@
         {
           "name": "request",
           "execute": [
-            "${packageDir}/aux4-curl request values(method, url, header*, body, showHeaders, upload*, uploadField, output, bodyFile, status, maxTime)"
+            "${packageDir}/aux4-curl request values(method, url, header*, body, showHeaders, upload*, uploadField, output, bodyFile, status, maxTime, headerFile, noRedirect)"
           ],
           "help": {
             "text": "Make an HTTP request",
@@ -94,6 +94,37 @@
                 "name": "maxTime",
                 "text": "Request timeout in seconds (decimals allowed, e.g. 2.5); 0 means no timeout",
                 "default": "0"
+              },
+              {
+                "name": "headerFile",
+                "text": "Private JSON object of request headers",
+                "default": ""
+              },
+              {
+                "name": "noRedirect",
+                "text": "Reject HTTP redirects",
+                "default": "false"
+              }
+            ]
+          }
+        },
+        {
+          "name": "form",
+          "execute": [
+            "stdin:${packageDir}/aux4-curl form values(url, maxTime)"
+          ],
+          "help": {
+            "text": "POST URL-encoded fields with optional headers from a JSON object on stdin, refusing redirects",
+            "variables": [
+              {
+                "name": "url",
+                "arg": true,
+                "text": "Request URL"
+              },
+              {
+                "name": "maxTime",
+                "default": "45",
+                "text": "Request timeout in seconds"
               }
             ]
           }
@@ -465,6 +496,292 @@
                 "name": "tokenFile",
                 "text": "Custom token file path (default: .oauth/<provider>.json)",
                 "default": ""
+              }
+            ]
+          }
+        },
+        {
+          "name": "begin",
+          "execute": [
+            "${packageDir}/aux4-curl oauth-begin values(credentialsFile, sessionFile, authUrl, tokenUrl, redirectUri, params, pkce)"
+          ],
+          "help": {
+            "text": "Start hosted OAuth for a dynamic client",
+            "variables": [
+              {
+                "name": "credentialsFile",
+                "text": "Private JSON file with clientId and clientSecret"
+              },
+              {
+                "name": "sessionFile",
+                "text": "Private single-use authorization session file"
+              },
+              {
+                "name": "authUrl",
+                "text": "HTTPS authorization endpoint"
+              },
+              {
+                "name": "tokenUrl",
+                "text": "HTTPS token endpoint"
+              },
+              {
+                "name": "redirectUri",
+                "text": "Hosted HTTPS callback or http://localhost:<port>/callback"
+              },
+              {
+                "name": "params",
+                "text": "Public authorization parameters as a JSON object",
+                "default": "{}"
+              },
+              {
+                "name": "pkce",
+                "text": "Enable PKCE S256",
+                "default": "true"
+              }
+            ]
+          }
+        },
+        {
+          "name": "complete",
+          "execute": [
+            "${packageDir}/aux4-curl oauth-complete values(credentialsFile, sessionFile, responseFile, tokenUrl)"
+          ],
+          "help": {
+            "text": "Receive a local redirect or consume a hosted approval and return the provider grant",
+            "variables": [
+              {
+                "name": "credentialsFile",
+                "text": "Private JSON file with clientId and clientSecret"
+              },
+              {
+                "name": "sessionFile",
+                "text": "Private single-use authorization session file"
+              },
+              {
+                "name": "responseFile",
+                "text": "Private hosted callback JSON. Omit for the built-in HTTP loopback listener.",
+                "default": ""
+              },
+              {
+                "name": "tokenUrl",
+                "text": "Expected HTTPS token endpoint"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authorize-url",
+          "execute": [
+            "${packageDir}/aux4-curl oauth-authorize-url values(authUrl, clientId, redirectUri, scopes, state)"
+          ],
+          "help": {
+            "text": "Build a PKCE authorization URL for the web login flow (prints url, codeVerifier, state as JSON)",
+            "variables": [
+              {
+                "name": "authUrl",
+                "text": "Authorization endpoint URL (resolved from flag, then user config, then bundled config)",
+                "default": ""
+              },
+              {
+                "name": "clientId",
+                "text": "OAuth client ID",
+                "default": ""
+              },
+              {
+                "name": "redirectUri",
+                "text": "Redirect URI registered with the provider (the callback endpoint)",
+                "default": ""
+              },
+              {
+                "name": "scopes",
+                "text": "Comma-separated scopes (resolved from flag, then user config, then bundled config)",
+                "default": ""
+              },
+              {
+                "name": "state",
+                "text": "Opaque state value (generated as base64url random if not supplied)",
+                "default": ""
+              }
+            ]
+          }
+        },
+        {
+          "name": "exchange",
+          "execute": [
+            "${packageDir}/aux4-curl oauth-exchange values(tokenUrl, userinfoUrl, clientId, clientSecret, code, codeVerifier, redirectUri, provider, map, clientSecretIn, includeTokens)"
+          ],
+          "help": {
+            "text": "Exchange an authorization code for tokens and build a principal from userinfo (prints principal JSON; --includeTokens true also returns the tokens)",
+            "variables": [
+              {
+                "name": "tokenUrl",
+                "text": "Token endpoint URL (resolved from flag, then user config, then bundled config)",
+                "default": ""
+              },
+              {
+                "name": "userinfoUrl",
+                "text": "Userinfo endpoint URL (resolved from flag, then user config, then bundled config)",
+                "default": ""
+              },
+              {
+                "name": "clientId",
+                "text": "OAuth client ID",
+                "default": ""
+              },
+              {
+                "name": "clientSecret",
+                "text": "OAuth client secret",
+                "default": "",
+                "private": true
+              },
+              {
+                "name": "code",
+                "text": "Authorization code returned to the redirect URI",
+                "default": "",
+                "private": true
+              },
+              {
+                "name": "codeVerifier",
+                "text": "PKCE code verifier produced by authorize-url",
+                "default": "",
+                "private": true
+              },
+              {
+                "name": "redirectUri",
+                "text": "Redirect URI used in the authorize-url step (must match)",
+                "default": ""
+              },
+              {
+                "name": "provider",
+                "text": "Provider name (free label, included in the principal). Use 'aux4' for the bundled aux4 SSO URLs",
+                "default": ""
+              },
+              {
+                "name": "map",
+                "text": "JSON object mapping userinfo fields to principal claims (e.g. {\"id\":\"sub\"}); resolved from flag, then user config",
+                "default": ""
+              },
+              {
+                "name": "clientSecretIn",
+                "text": "Where the client secret goes at the token endpoint: 'basic' (HTTP Basic auth, e.g. X) or 'body' (default). Resolved from flag, then user/bundled config",
+                "default": ""
+              },
+              {
+                "name": "includeTokens",
+                "text": "When true, also return the access/refresh/id tokens alongside the principal (for a token broker)",
+                "default": ""
+              }
+            ]
+          }
+        },
+        {
+          "name": "refresh",
+          "execute": [
+            "${packageDir}/aux4-curl oauth-refresh values(tokenUrl, clientId, clientSecret, refreshToken, clientSecretIn)"
+          ],
+          "help": {
+            "text": "Renew an access token from a refresh token (prints token JSON)",
+            "variables": [
+              {
+                "name": "tokenUrl",
+                "text": "Token endpoint URL (resolved from flag, then user config, then bundled config)",
+                "default": ""
+              },
+              {
+                "name": "clientId",
+                "text": "OAuth client ID",
+                "default": ""
+              },
+              {
+                "name": "clientSecret",
+                "text": "OAuth client secret",
+                "default": "",
+                "private": true
+              },
+              {
+                "name": "refreshToken",
+                "text": "The refresh token to exchange for a new access token",
+                "default": "",
+                "private": true
+              },
+              {
+                "name": "clientSecretIn",
+                "text": "Where the client secret goes at the token endpoint: 'basic' (HTTP Basic auth, e.g. X) or 'body' (default). Resolved from flag, then user/bundled config",
+                "default": ""
+              }
+            ]
+          }
+        },
+        {
+          "name": "session-park",
+          "execute": [
+            "${packageDir}/aux4-curl oauth-session-park values(id, code, error, dir)"
+          ],
+          "help": {
+            "text": "Park an authorization code (or error) for a pending login session — server-side, transient, single-use",
+            "variables": [
+              {
+                "name": "id",
+                "text": "Session id chosen by the client (16-200 chars, [A-Za-z0-9_-]); used as a filename so it is strictly validated",
+                "default": ""
+              },
+              {
+                "name": "code",
+                "text": "Authorization code to park",
+                "default": "",
+                "private": true
+              },
+              {
+                "name": "error",
+                "text": "Error to park instead of a code (e.g. access_denied)",
+                "default": ""
+              },
+              {
+                "name": "dir",
+                "text": "Session store directory (default: <tmpdir>/oauth-sessions)",
+                "default": ""
+              }
+            ]
+          }
+        },
+        {
+          "name": "session-poll",
+          "execute": [
+            "${packageDir}/aux4-curl oauth-session-poll values(id, dir)"
+          ],
+          "help": {
+            "text": "Poll a pending login session; returns {status: pending|ready|error|expired} and the code when ready. Single-use — a ready code is removed on read",
+            "variables": [
+              {
+                "name": "id",
+                "text": "Session id to poll",
+                "default": ""
+              },
+              {
+                "name": "dir",
+                "text": "Session store directory (default: <tmpdir>/oauth-sessions)",
+                "default": ""
+              }
+            ]
+          }
+        },
+        {
+          "name": "session-callback",
+          "execute": [
+            "${packageDir}/aux4-curl oauth-session-callback values(namespace, query)"
+          ],
+          "help": {
+            "text": "Receive a hosted callback for a dynamic OAuth grant",
+            "variables": [
+              {
+                "name": "namespace",
+                "text": "Fixed application namespace for this route"
+              },
+              {
+                "name": "query",
+                "text": "Callback query from aux4/api",
+                "default": "{}",
+                "private": true
               }
             ]
           }

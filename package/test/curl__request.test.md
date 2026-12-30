@@ -10,6 +10,14 @@
 cat > /tmp/aux4-curl-srv-18923.js << 'ENDJS'
 const http = require('http'), fs = require('fs'), path = require('path');
 http.createServer((req, res) => {
+  if (req.url === '/form') {
+    let body = '';
+    req.on('data', chunk => body += chunk);
+    req.on('end', () => res.end(req.method === 'POST' && req.headers.authorization === 'Bearer test' && req.headers['content-type'].startsWith('application/x-www-form-urlencoded') ? body : 'invalid'));
+    return;
+  }
+  if (req.url === '/private') { res.end(req.headers.authorization === 'Bearer private-test' ? 'authorized' : 'missing'); return; }
+  if (req.url === '/redirect') { res.writeHead(307, { Location: '/private' }); res.end(); return; }
   const f = path.join('/tmp', decodeURIComponent(req.url.split('?')[0]));
   fs.readFile(f, (e, d) => {
     if (e) { res.writeHead(404); res.end('not found\n'); return; }
@@ -29,6 +37,26 @@ kill $(cat /tmp/aux4-curl-test-server.pid) 2>/dev/null
 rm -f /tmp/aux4-curl-test-server.pid /tmp/test-file.txt
 ```
 
+### should encode a piped form without putting its headers in the request arguments
+
+```execute
+echo '{"form":{"text":"hello & +"},"headers":{"Authorization":"Bearer test"}}' | aux4 curl form http://127.0.0.1:18923/form
+```
+
+```expect
+text=hello+%26+%2B
+```
+
+### should reject redirects for piped forms
+
+```execute
+echo '{"form":{"text":"private"}}' | aux4 curl form http://127.0.0.1:18923/redirect
+```
+
+```error:partial
+redirect refused
+```
+
 ### should fetch a resource
 
 ```execute
@@ -37,6 +65,30 @@ aux4 curl request http://127.0.0.1:18923/test-file.txt
 
 ```expect
 test-content
+```
+
+### should read private request headers
+
+```execute
+umask 077
+headers=$(mktemp)
+trap 'unlink "$headers"' EXIT
+echo '{"Authorization":"Bearer private-test"}' > "$headers"
+aux4 curl request http://127.0.0.1:18923/private --headerFile "$headers"
+```
+
+```expect
+authorized
+```
+
+### should refuse redirects when requested
+
+```execute
+aux4 curl request http://127.0.0.1:18923/redirect --noRedirect true
+```
+
+```error:partial
+redirect refused
 ```
 
 ### should show response headers

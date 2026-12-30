@@ -29,8 +29,8 @@
         {
           "name": "darwin",
           "execute": [
-            "cd ${packageDir} && GOOS=darwin GOARCH=amd64 go build -o package/dist/darwin/amd64/aux4-curl .",
-            "cd ${packageDir} && GOOS=darwin GOARCH=arm64 go build -o package/dist/darwin/arm64/aux4-curl ."
+            "cd ${packageDir} && GOOS=darwin GOARCH=amd64 go build -ldflags '-s -w' -o package/dist/darwin/amd64/aux4-curl .",
+            "cd ${packageDir} && GOOS=darwin GOARCH=arm64 go build -ldflags '-s -w' -o package/dist/darwin/arm64/aux4-curl ."
           ],
           "help": {
             "text": "Build the app for darwin"
@@ -39,9 +39,9 @@
         {
           "name": "linux",
           "execute": [
-            "cd ${packageDir} && GOOS=linux GOARCH=amd64 go build -o package/dist/linux/amd64/aux4-curl .",
-            "cd ${packageDir} && GOOS=linux GOARCH=arm64 go build -o package/dist/linux/arm64/aux4-curl .",
-            "cd ${packageDir} && GOOS=linux GOARCH=386 go build -o package/dist/linux/386/aux4-curl ."
+            "cd ${packageDir} && GOOS=linux GOARCH=amd64 go build -ldflags '-s -w' -o package/dist/linux/amd64/aux4-curl .",
+            "cd ${packageDir} && GOOS=linux GOARCH=arm64 go build -ldflags '-s -w' -o package/dist/linux/arm64/aux4-curl .",
+            "cd ${packageDir} && GOOS=linux GOARCH=386 go build -ldflags '-s -w' -o package/dist/linux/386/aux4-curl ."
           ],
           "help": {
             "text": "Build the app for linux"
@@ -50,9 +50,9 @@
         {
           "name": "windows",
           "execute": [
-            "cd ${packageDir} && GOOS=windows GOARCH=amd64 go build -o package/dist/windows/amd64/aux4-curl.exe .",
-            "cd ${packageDir} && GOOS=windows GOARCH=arm64 go build -o package/dist/windows/arm64/aux4-curl.exe .",
-            "cd ${packageDir} && GOOS=windows GOARCH=386 go build -o package/dist/windows/386/aux4-curl.exe ."
+            "cd ${packageDir} && GOOS=windows GOARCH=amd64 go build -ldflags '-s -w' -o package/dist/windows/amd64/aux4-curl.exe .",
+            "cd ${packageDir} && GOOS=windows GOARCH=arm64 go build -ldflags '-s -w' -o package/dist/windows/arm64/aux4-curl.exe .",
+            "cd ${packageDir} && GOOS=windows GOARCH=386 go build -ldflags '-s -w' -o package/dist/windows/386/aux4-curl.exe ."
           ],
           "help": {
             "text": "Build the app for windows"

@@ -10,6 +10,9 @@ Available subcommands:
 - `token` — Get a valid access token (auto-refreshes if expired)
 - `status` — Show token status and expiry
 - `logout` — Remove stored token
+- `authorize-url`, `exchange`, `refresh` — Build PKCE requests, retrieve a user profile and renew tokens with explicit endpoints
+- `begin`, `complete` — Authorize a dynamically registered client using private files
+- `session-park`, `session-poll`, `session-callback` — Pass a temporary authorization code from a hosted callback to a waiting client
 
 #### Usage
 

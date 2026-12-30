@@ -1,5 +1,7 @@
 #### Description
 
+Use `--headerFile` with a private JSON object of header names and string values to keep credentials out of command arguments. File headers override matching inline headers. Set `--noRedirect true` to refuse redirects when sending credentials.
+
 The `request` command makes an HTTP request to the specified URL. It supports all standard HTTP methods (GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS), custom headers, and request bodies.
 
 The request body can be provided in three ways:

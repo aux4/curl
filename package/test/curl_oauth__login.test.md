@@ -69,9 +69,15 @@ Scopes:        read,write
 ```execute
 aux4 curl oauth login gtestprov --clientId CID --clientSecret "" --authUrl "https://accounts.example.com/auth?access_type=offline&prompt=consent" --tokenUrl https://accounts.example.com/token --scopes "openid email" --callbackPort 18939 --tokenFile /tmp/aux4-authurl-token.json >/dev/null 2>/tmp/aux4-authurl.txt &
 LOGIN_PID=$!
-sleep 2
-kill $LOGIN_PID 2>/dev/null
-wait $LOGIN_PID 2>/dev/null
+for i in $(seq 1 40); do grep -q 'Waiting for callback' /tmp/aux4-authurl.txt && break; sleep 0.1; done
+STATE=$(sed -n 's/^https:.*[&]state=\([A-Za-z0-9_-]*\).*/\1/p' /tmp/aux4-authurl.txt)
+if test -n "$STATE"; then
+  curl -sS --max-time 3 "http://localhost:18939/callback?state=$STATE&error=access_denied" >/dev/null || exit 1
+else
+  kill "$LOGIN_PID" 2>/dev/null
+  exit 1
+fi
+wait "$LOGIN_PID" 2>/dev/null || true
 grep -oE "auth\?access_type=offline&prompt=consent&client_id=CID" /tmp/aux4-authurl.txt | head -1
 rm -f /tmp/aux4-authurl.txt /tmp/aux4-authurl-token.json
 ```
