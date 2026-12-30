@@ -56,6 +56,8 @@ jobs:
         with:
           go-version: '1.26.11'
 
+      - run: go test ./...
+
       - uses: aux4/action@v1
         with:
           command: test
@@ -76,6 +78,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - run: go test ./...
 
       - uses: aux4/action@v1
         with:

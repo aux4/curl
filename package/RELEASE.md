@@ -1,3 +1,7 @@
+# aux4/curl 1.4.2
+
+Add form requests, dynamic OAuth clients, local callback pages and hosted OAuth sessions with conditional consumption on quota-enabled Cloud VMs.
+
 # aux4/curl 1.3.2
 
 ## Security

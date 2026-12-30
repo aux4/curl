@@ -2,14 +2,12 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -481,9 +479,7 @@ func runOAuthLogin(args []string) {
 	redirectURI := fmt.Sprintf("http://localhost:%s/callback", callbackPort)
 
 	// Broker mode: an OAuth broker (arg 10) holds the client secret, so the
-	// authorize-url and code exchange happen there. The loopback is identical —
-	// only the two crypto steps move server-side, and this client never sees a
-	// secret. clientId/authUrl/tokenUrl are unused in this mode.
+	// authorize-url and code exchange happen there. The broker receives the redirect and the CLI polls for the code. clientId/authUrl/tokenUrl are unused in this mode.
 	if len(args) > 10 && strings.TrimSpace(args[10]) != "" {
 		brokerToken := ""
 		if len(args) > 11 {
@@ -493,7 +489,11 @@ func runOAuthLogin(args []string) {
 		return
 	}
 
-	state := fmt.Sprintf("%d", time.Now().UnixNano())
+	state, err := generateCodeVerifier()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "Could not generate OAuth state")
+		os.Exit(1)
+	}
 
 	codeVerifier, err := generateCodeVerifier()
 	if err != nil {
@@ -520,10 +520,13 @@ func runOAuthLogin(args []string) {
 		separator = "&"
 	}
 	fullAuthURL := authURL + separator + authParams.Encode()
-	fmt.Fprintf(os.Stderr, "Open this URL in your browser to authorize:\n\n%s\n\n", fullAuthURL)
-	fmt.Fprintf(os.Stderr, "Waiting for callback on port %s...\n", callbackPort)
-
-	code, err := waitForCallbackCode(callbackPort, state)
+	// Preserve the login command's URL preview even for an invalid port.
+	if !localRedirect(redirectURI) {
+		fmt.Fprintln(os.Stderr, fullAuthURL)
+		fmt.Fprintf(os.Stderr, "Error: could not listen on port %s: invalid callback port\n", callbackPort)
+		os.Exit(1)
+	}
+	code, finish, err := waitForCallbackCode(redirectURI, state, fullAuthURL, time.Now().Add(5*time.Minute))
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
@@ -541,9 +544,10 @@ func runOAuthLogin(args []string) {
 		data.Set("client_secret", clientSecret)
 	}
 
-	resp, err := http.PostForm(tokenURL, data)
+	resp, err := (&http.Client{Timeout: 30 * time.Second}).PostForm(tokenURL, data)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error exchanging code: %v\n", err)
+		finish(false)
 		os.Exit(1)
 	}
 	defer resp.Body.Close()
@@ -551,6 +555,7 @@ func runOAuthLogin(args []string) {
 	var result map[string]interface{}
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 		fmt.Fprintf(os.Stderr, "Error parsing token response: %v\n", err)
+		finish(false)
 		os.Exit(1)
 	}
 
@@ -564,6 +569,13 @@ func runOAuthLogin(args []string) {
 		if uri, ok := result["error_uri"]; ok {
 			fmt.Fprintf(os.Stderr, "More: %v\n", uri)
 		}
+		finish(false)
+		os.Exit(1)
+	}
+
+	if at, _ := result["access_token"].(string); resp.StatusCode/100 != 2 || at == "" {
+		fmt.Fprintln(os.Stderr, "Error: provider did not return a valid access token")
+		finish(false)
 		os.Exit(1)
 	}
 
@@ -603,58 +615,12 @@ func runOAuthLogin(args []string) {
 
 	if err := saveToken(path, token); err != nil {
 		fmt.Fprintf(os.Stderr, "Error saving token: %v\n", err)
+		finish(false)
 		os.Exit(1)
 	}
 
+	finish(true)
 	fmt.Fprintf(os.Stderr, "Login successful! Token saved to %s\n", path)
-}
-
-// waitForCallbackCode runs the loopback OAuth redirect listener: it serves the
-// callback endpoint on the given port, validates the returned state, and returns
-// the authorization code. Shared by the local and broker login flows.
-func waitForCallbackCode(callbackPort, state string) (string, error) {
-	codeCh := make(chan string, 1)
-	errCh := make(chan error, 1)
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("/callback", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("state") != state {
-			errCh <- fmt.Errorf("state mismatch")
-			http.Error(w, "State mismatch", http.StatusBadRequest)
-			return
-		}
-		if errParam := r.URL.Query().Get("error"); errParam != "" {
-			errCh <- fmt.Errorf("authorization error: %s", errParam)
-			fmt.Fprintf(w, "Authorization failed: %s. You can close this window.", errParam)
-			return
-		}
-		code := r.URL.Query().Get("code")
-		if code == "" {
-			errCh <- fmt.Errorf("no code in callback")
-			http.Error(w, "No code received", http.StatusBadRequest)
-			return
-		}
-		fmt.Fprintf(w, "Authorization successful! You can close this window.")
-		codeCh <- code
-	})
-
-	listener, err := net.Listen("tcp", ":"+callbackPort)
-	if err != nil {
-		return "", fmt.Errorf("could not listen on port %s: %v", callbackPort, err)
-	}
-
-	server := &http.Server{Handler: mux}
-	go server.Serve(listener)
-	defer server.Shutdown(context.Background())
-
-	select {
-	case code := <-codeCh:
-		return code, nil
-	case err := <-errCh:
-		return "", err
-	case <-time.After(5 * time.Minute):
-		return "", fmt.Errorf("timed out waiting for callback")
-	}
 }
 
 // brokerLogin performs the loopback authorization-code flow against an OAuth

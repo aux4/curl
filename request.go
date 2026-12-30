@@ -304,6 +304,16 @@ func runRequestWithAuth(args []string, reauth func() ([]string, error)) {
 		headers = parseMultiValue(args[2])
 	}
 
+	if len(args) > 11 && args[11] != "" {
+		var h map[string]string
+		if err := privateJSON(args[11], &h); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		for k, v := range h {
+			headers = append(headers, k+": "+v)
+		}
+	}
 	body := ""
 	if len(args) > 3 {
 		body = args[3]
@@ -413,6 +423,9 @@ func runRequestWithAuth(args []string, reauth func() ([]string, error)) {
 	}
 
 	client := &http.Client{}
+	if len(args) > 12 && args[12] == "true" {
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return fmt.Errorf("redirect refused") }
+	}
 	if maxTime > 0 {
 		client.Timeout = time.Duration(maxTime * float64(time.Second))
 	}
